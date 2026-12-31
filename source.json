@@ -1,0 +1,61 @@
+{
+  "name": "lxr tweaks",
+  "author": "lxreeeeeeeeenz",
+  "description": "Status bar tweaks for iOS 27",
+  "packages": [
+    {
+      "id": "com.lxr.rainbowbar",
+      "name": "Rainbow Bar",
+      "description": "Smooth HSB hue cycling across all status bar elements",
+      "version": "1.0",
+      "symbol": "rainbow",
+      "script": "var hue = 0;\nvar targetViews = [];\n\nfunction findViews() {\n    targetViews = [];\n    var types = [\n        \"_UIStatusBarStringView\",\n        \"_UIStatusBarWifiSignalView\",\n        \"_UIStatusBarCellularSignalView\",\n        \"_UIBatteryView\",\n        \"STUIStatusBarStaticBatteryView\"\n    ];\n    for (var t = 0; t < types.length; t++) {\n        var vs = views(types[t]);\n        for (var i = 0; i < vs.length; i++) targetViews.push(vs[i]);\n    }\n}\n\nfindViews();\nevery(5, findViews);\n\nevery(0.05, function() {\n    if (targetViews.length === 0) return;\n    var speed = pref(\"speed\");\n    var sat = pref(\"saturation\") / 100.0;\n    hue = (hue + speed) % 360;\n    var color = cls(\"UIColor\").colorWithHue_saturation_brightness_alpha_(\n        hue / 360.0, sat, 1.0, 1.0);\n    for (var i = 0; i < targetViews.length; i++) {\n        targetViews[i].setTintColor_(color);\n    }\n});\n\nonSwitch(function(on) {\n    if (!on) {\n        for (var i = 0; i < targetViews.length; i++)\n            targetViews[i].setTintColor_(null);\n        targetViews = [];\n    }\n});",
+      "prefs": [
+        { "key": "speed", "title": "Speed", "kind": "slider", "default": 3, "min": 1, "max": 10 },
+        { "key": "saturation", "title": "Saturation", "kind": "slider", "default": 100, "min": 10, "max": 100 }
+      ]
+    },
+    {
+      "id": "com.lxr.batterymood",
+      "name": "Battery Mood",
+      "description": "Battery icon shifts from green to red based on charge level",
+      "version": "1.0",
+      "symbol": "battery.100",
+      "script": "function update() {\n    var device = cls(\"UIDevice\").currentDevice();\n    device.setBatteryMonitoringEnabled_(true);\n    var level = device.batteryLevel();\n    var pct = level * 100;\n\n    var r, g, b;\n    if (pct > 80)      { r = 0.18; g = 0.85; b = 0.30; }\n    else if (pct > 60) { r = 0.55; g = 0.85; b = 0.15; }\n    else if (pct > 40) { r = 1.00; g = 0.78; b = 0.00; }\n    else if (pct > 20) { r = 1.00; g = 0.40; b = 0.00; }\n    else               { r = 1.00; g = 0.10; b = 0.10; }\n\n    var color = cls(\"UIColor\").colorWithRed_green_blue_alpha_(r, g, b, 1.0);\n\n    var batts = views(\"_UIBatteryView\");\n    for (var i = 0; i < batts.length; i++) batts[i].setTintColor_(color);\n    var stBatts = views(\"STUIStatusBarStaticBatteryView\");\n    for (var i = 0; i < stBatts.length; i++) stBatts[i].setTintColor_(color);\n}\n\nupdate();\nevery(30, update);\n\nonSwitch(function(on) {\n    if (!on) {\n        var all = views(\"_UIBatteryView\").concat(views(\"STUIStatusBarStaticBatteryView\"));\n        for (var i = 0; i < all.length; i++) all[i].setTintColor_(null);\n    }\n});"
+    },
+    {
+      "id": "com.lxr.pulseclock",
+      "name": "Pulse Clock",
+      "description": "Breathing/pulsing opacity on status bar text",
+      "version": "1.0",
+      "symbol": "waveform.path",
+      "script": "var phase = 0;\n\nevery(0.03, function() {\n    var floor = pref(\"floor\") / 100.0;\n    var speed = pref(\"speed\") / 100.0;\n    phase += speed;\n    var wave = (Math.sin(phase) + 1) / 2;\n    var alpha = floor + wave * (1 - floor);\n\n    var labels = views(\"_UIStatusBarStringView\");\n    for (var i = 0; i < labels.length; i++) labels[i].setAlpha_(alpha);\n});\n\nonSwitch(function(on) {\n    if (!on) {\n        var labels = views(\"_UIStatusBarStringView\");\n        for (var i = 0; i < labels.length; i++) labels[i].setAlpha_(1.0);\n    }\n});",
+      "prefs": [
+        { "key": "floor", "title": "Min Opacity (%)", "kind": "slider", "default": 20, "min": 0, "max": 80 },
+        { "key": "speed", "title": "Pulse Speed", "kind": "slider", "default": 5, "min": 1, "max": 20 }
+      ]
+    },
+    {
+      "id": "com.lxr.ghostbar",
+      "name": "Ghost Bar",
+      "description": "Selectively hide individual status bar elements",
+      "version": "1.0",
+      "symbol": "eye.slash",
+      "script": "function apply() {\n    var map = [\n        { key: \"hideWifi\",    cls: \"_UIStatusBarWifiSignalView\" },\n        { key: \"hideSignal\",  cls: \"_UIStatusBarCellularSignalView\" },\n        { key: \"hideBattery\", cls: \"_UIBatteryView\" },\n        { key: \"hideBattery\", cls: \"STUIStatusBarStaticBatteryView\" },\n        { key: \"hideClock\",   cls: \"_UIStatusBarStringView\" }\n    ];\n    for (var m = 0; m < map.length; m++) {\n        var hide = pref(map[m].key);\n        var vs = views(map[m].cls);\n        for (var i = 0; i < vs.length; i++)\n            vs[i].setAlpha_(hide ? 0 : 1);\n    }\n}\n\napply();\nevery(3, apply);\nonPrefs(apply);\n\nonSwitch(function(on) {\n    if (!on) {\n        var types = [\"_UIStatusBarWifiSignalView\", \"_UIStatusBarCellularSignalView\",\n                     \"_UIBatteryView\", \"STUIStatusBarStaticBatteryView\",\n                     \"_UIStatusBarStringView\"];\n        for (var t = 0; t < types.length; t++) {\n            var vs = views(types[t]);\n            for (var i = 0; i < vs.length; i++) vs[i].setAlpha_(1.0);\n        }\n    }\n});",
+      "prefs": [
+        { "key": "hideWifi", "title": "Hide WiFi", "kind": "switch", "default": false },
+        { "key": "hideSignal", "title": "Hide Signal", "kind": "switch", "default": false },
+        { "key": "hideBattery", "title": "Hide Battery", "kind": "switch", "default": false },
+        { "key": "hideClock", "title": "Hide Clock", "kind": "switch", "default": false }
+      ]
+    },
+    {
+      "id": "com.lxr.fliptime",
+      "name": "Flip Time",
+      "description": "Rotate clock text 180 degrees (read upside down)",
+      "version": "1.0",
+      "symbol": "arrow.up.arrow.down",
+      "script": "var flip = [-1, 0, 0, -1, 0, 0];\nvar identity = [1, 0, 0, 1, 0, 0];\n\nfunction apply() {\n    var clocks = views(\"_UIStatusBarStringView\");\n    for (var i = 0; i < clocks.length; i++)\n        clocks[i].setTransform_(flip);\n}\n\napply();\nevery(3, apply);\n\nonSwitch(function(on) {\n    if (!on) {\n        var clocks = views(\"_UIStatusBarStringView\");\n        for (var i = 0; i < clocks.length; i++)\n            clocks[i].setTransform_(identity);\n    }\n});"
+    }
+  ]
+}
