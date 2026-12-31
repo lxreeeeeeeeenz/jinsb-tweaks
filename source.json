@@ -56,6 +56,14 @@
       "version": "1.0",
       "symbol": "arrow.up.arrow.down",
       "script": "var flip = [-1, 0, 0, -1, 0, 0];\nvar identity = [1, 0, 0, 1, 0, 0];\n\nfunction apply() {\n    var clocks = views(\"_UIStatusBarStringView\");\n    for (var i = 0; i < clocks.length; i++)\n        clocks[i].setTransform_(flip);\n}\n\napply();\nevery(3, apply);\n\nonSwitch(function(on) {\n    if (!on) {\n        var clocks = views(\"_UIStatusBarStringView\");\n        for (var i = 0; i < clocks.length; i++)\n            clocks[i].setTransform_(identity);\n    }\n});"
+    },
+    {
+      "id": "com.lxr.diagnostic",
+      "name": "Diagnostic",
+      "description": "Logs what views() finds for each status bar class — check lara log",
+      "version": "1.0",
+      "symbol": "ant",
+      "script": "var targets = [\n    \"_UIStatusBarStringView\",\n    \"_UIStatusBarWifiSignalView\",\n    \"_UIStatusBarCellularSignalView\",\n    \"_UIBatteryView\",\n    \"STUIStatusBarStaticBatteryView\",\n    \"SBFloatingDockPlatterView\",\n    \"SBIconView\",\n    \"SBIconListPageControl\",\n    \"SBStatusBarWindow\",\n    \"UIStatusBarWindow\",\n    \"_UIStatusBarWindow\",\n    \"UIWindow\"\n];\n\nfor (var i = 0; i < targets.length; i++) {\n    var vs = views(targets[i]);\n    log(targets[i] + \": \" + vs.length + \" found\");\n    if (vs.length > 0 && vs.length <= 3) {\n        for (var j = 0; j < vs.length; j++) {\n            var desc = String(vs[j]);\n            log(\"  [\" + j + \"] \" + desc.substring(0, 120));\n        }\n    }\n}\n\nvar app = cls(\"UIApplication\").sharedApplication();\nvar wins = app.windows();\nvar wcount = wins.count();\nlog(\"UIApplication.windows count: \" + wcount);\nfor (var w = 0; w < Math.min(wcount, 10); w++) {\n    var win = wins.objectAtIndex_(w);\n    log(\"  win[\" + w + \"]: \" + String(win).substring(0, 120));\n}\n\nvar scenes = app.connectedScenes();\nvar scount = scenes.count();\nlog(\"connectedScenes count: \" + scount);\n\nlog(\"--- diagnostic complete ---\");"
     }
   ]
 }
